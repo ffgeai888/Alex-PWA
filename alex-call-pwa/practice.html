@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>情景跟读练习 · SpeakEasy</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#0f1226" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<style>
+  :root{
+    --bg:#0f1226;
+    --bg2:#171a35;
+    --card:rgba(255,255,255,.055);
+    --card-solid:#1c2044;
+    --line:rgba(255,255,255,.10);
+    --txt:#eef1ff;
+    --muted:#9aa3c7;
+    --brand:#7c8cff;
+    --brand2:#3ddad7;
+    --ok:#43d18b;
+    --warn:#ffcc66;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(1100px 600px at 15% -10%, rgba(124,140,255,.28), transparent 60%),
+      radial-gradient(900px 500px at 95% 8%, rgba(61,218,215,.18), transparent 55%),
+      linear-gradient(180deg,#0f1226 0%,#0b0e1e 100%);
+    background-attachment:fixed;
+    color:var(--txt);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:22px 16px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo .mark{
+    width:40px;height:40px;border-radius:13px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));
+    display:grid;place-items:center;font-size:20px;
+    box-shadow:0 8px 24px rgba(124,140,255,.35);
+  }
+  .logo h1{font-size:18px;margin:0;letter-spacing:.3px}
+  .logo p{margin:2px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.2px}
+  .ghost-btn{
+    background:var(--card);border:1px solid var(--line);color:var(--txt);
+    padding:9px 13px;border-radius:12px;font-size:13px;cursor:pointer;
+    backdrop-filter:blur(8px);transition:.18s;
+  }
+  .ghost-btn:hover{background:rgba(255,255,255,.11)}
+  .ghost-btn:active{transform:scale(.97)}
+
+  /* 总进度 */
+  .stats{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:15px 16px;margin-bottom:20px;backdrop-filter:blur(10px);
+  }
+  .stats .row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
+  .stats .t{font-size:13px;color:var(--muted)}
+  .stats .v{font-size:13px;color:var(--txt);font-variant-numeric:tabular-nums}
+  .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden}
+  .bar > i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .45s cubic-bezier(.2,.8,.2,1)}
+
+  h2.section{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:1.4px;
+    text-transform:uppercase;margin:26px 2px 12px}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:560px){.grid{grid-template-columns:1fr 1fr}}
+
+  .scene{
+    position:relative;text-align:left;width:100%;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;color:var(--txt);cursor:pointer;transition:.2s;
+    backdrop-filter:blur(10px);overflow:hidden;
+  }
+  .scene:hover{background:rgba(255,255,255,.09);border-color:rgba(124,140,255,.5);transform:translateY(-2px)}
+  .scene:active{transform:translateY(0) scale(.995)}
+  .scene .emoji{font-size:26px;line-height:1}
+  .scene h3{margin:10px 0 3px;font-size:16px}
+  .scene .en{font-size:12px;color:var(--brand2);letter-spacing:.2px}
+  .scene .desc{font-size:12.5px;color:var(--muted);margin:6px 0 12px;line-height:1.5}
+  .scene .meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .pill{font-size:10.5px;padding:3px 8px;border-radius:99px;background:rgba(124,140,255,.16);
+    color:#b9c2ff;border:1px solid rgba(124,140,255,.28);letter-spacing:.3px}
+  .scene .mini{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden;max-width:110px}
+  .scene .mini > i{display:block;height:100%;width:0;
+    background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .4s}
+  .scene .cnt{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+  .scene.done{border-color:rgba(67,209,139,.45)}
+  .scene.done::after{content:"✓";position:absolute;top:10px;right:12px;font-size:12px;color:var(--ok)}
+
+  /* 场景详情 */
+  .hidden{display:none !important}
+  .scene-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .back{background:var(--card);border:1px solid var(--line);color:var(--txt);width:38px;height:38px;
+    border-radius:12px;cursor:pointer;font-size:16px;flex:0 0 auto}
+  .back:hover{background:rgba(255,255,255,.11)}
+  .scene-head h2{margin:0;font-size:19px}
+  .scene-head .sub{font-size:12px;color:var(--muted);margin-top:4px}
+
+  .toolbar{display:flex;flex-direction:column;gap:9px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px;margin-bottom:16px}
+  .tb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .tb-row:last-child{justify-content:space-between}
+  .seg{display:flex;background:rgba(0,0,0,.25);border-radius:11px;padding:3px;gap:2px}
+  .seg button{background:transparent;border:0;color:var(--muted);font-size:12.5px;padding:7px 12px;
+    border-radius:9px;cursor:pointer;transition:.16s;white-space:nowrap;font-family:inherit}
+  .seg button.on{background:linear-gradient(135deg,var(--brand),#6f7cf5);color:#fff;box-shadow:0 4px 14px rgba(124,140,255,.35)}
+  .rate{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .rate input[type=range]{width:100px;accent-color:var(--brand2)}
+  .play-all{background:linear-gradient(135deg,var(--brand),var(--brand2));border:0;color:#0d1024;font-weight:700;
+    font-size:13px;padding:10px 16px;border-radius:12px;cursor:pointer;font-family:inherit;
+    box-shadow:0 8px 22px rgba(61,218,215,.25)}
+  .play-all:active{transform:scale(.97)}
+
+  .line{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:13px 14px;margin-bottom:10px;transition:.25s;position:relative}
+  .line.active{border-color:rgba(61,218,215,.65);background:rgba(61,218,215,.10);
+    box-shadow:0 0 0 3px rgba(61,218,215,.09)}
+  .line.me{border-left:3px solid var(--brand)}
+  .line .who{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+  .line .avatar{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;font-size:11px;
+    background:rgba(124,140,255,.20);color:#c3caff;flex:0 0 auto}
+  .line.me .avatar{background:rgba(61,218,215,.20);color:#8ff2ef}
+  .line .name{font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+  .line .en{font-size:15.5px;line-height:1.55;letter-spacing:.1px;cursor:pointer}
+  .line .en:hover{color:#fff}
+  .line .zh{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.55}
+  .line .acts{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+  .icon-btn{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--muted);
+    font-size:12px;padding:6px 10px;border-radius:9px;cursor:pointer;font-family:inherit;transition:.16s;display:flex;align-items:center;gap:5px}
+  .icon-btn:hover{background:rgba(255,255,255,.12);color:var(--txt)}
+  .icon-btn.good{color:#9be7bf;border-color:rgba(67,209,139,.35);background:rgba(67,209,139,.12)}
+  .icon-btn.mic{color:#a9b4ff;border-color:rgba(124,140,255,.35);background:rgba(124,140,255,.12)}
+  .icon-btn.rec{color:#ff9b9b;border-color:rgba(255,107,107,.5);background:rgba(255,107,107,.16);animation:pulse 1.1s infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  .mask{font-size:15.5px;color:rgba(255,255,255,.35);letter-spacing:3px}
+
+  .result{margin-top:10px;font-size:12.5px;background:rgba(0,0,0,.28);border-radius:11px;padding:10px 11px;line-height:1.6}
+  .result .score{font-weight:700;font-size:14px}
+  .result .said{color:var(--muted);margin-top:4px;word-break:break-word}
+  .s90{color:var(--ok)} .s70{color:var(--brand2)} .s0{color:var(--warn)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+    background:#222850;color:#fff;border:1px solid var(--line);padding:11px 16px;border-radius:13px;
+    font-size:13px;max-width:88vw;text-align:center;line-height:1.5;pointer-events:none;
+    transition:.3s;z-index:99;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .tips{font-size:12px;color:var(--muted);line-height:1.7;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+  .tips b{color:#c3caff;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo">
+      <div class="mark">🗣️</div>
+      <div>
+        <h1>SpeakEasy · 英语对话练习</h1>
+        <p>8 个真实场景 · 朗读 / 角色扮演 / 跟读评分</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="ghost-btn" id="backCallBtn" title="回到视频陪聊">📹 视频陪聊</button>
+      <button class="ghost-btn" id="resetBtn" title="清空学习记录">重置</button>
+    </div>
+  </header>
+
+  <!-- 首页 -->
+  <section id="homeView">
+    <div class="stats">
+      <div class="row">
+        <span class="t">总学习进度</span>
+        <span class="v"><b id="learnedNum">0</b> / <span id="totalNum">0</span> 句</span>
+      </div>
+      <div class="bar"><i id="totalBar"></i></div>
+    </div>
+    <h2 class="section">选择一个场景开始练习</h2>
+    <div class="grid" id="sceneGrid"></div>
+    <div class="tips">
+      <b>怎么用：</b>① 先点「▶ 播放全部」听一遍；② 换成角色扮演，隐藏你自己的台词，看着中文提示开口说；③ 点 🎤 录音，App 会把你说的句子和原句做相似度评分。<br>
+      <b>提示：</b>语音朗读用浏览器自带 TTS，跟读评分需要麦克风。如果在内嵌预览里麦克风被禁用，把 index.html 下载后用 Chrome / Safari 打开即可完整体验。学习记录保存在本地浏览器。
+    </div>
+  </section>
+
+  <!-- 场景详情 -->
+  <section id="sceneView" class="hidden">
+    <div class="scene-head">
+      <button class="back" id="backBtn">←</button>
+      <div>
+        <h2 id="sceneTitle">—</h2>
+        <div class="sub" id="sceneSub">—</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tb-row">
+        <div class="seg" id="modeSeg">
+          <button data-mode="study" class="on">学习模式</button>
+          <button data-mode="role">角色扮演</button>
+        </div>
+        <div class="seg hidden" id="roleSeg">
+          <button data-role="B" class="on">我演 B</button>
+          <button data-role="A">我演 A</button>
+        </div>
+        <button class="ghost-btn hidden" id="revealAllBtn" style="font-size:12.5px;padding:8px 12px;margin-left:auto">👁 显示全部答案</button>
+      </div>
+      <div class="tb-row">
+        <label class="rate">语速
+          <input type="range" id="rateRange" min="0.6" max="1.2" step="0.05" value="0.95" />
+          <b id="rateVal" style="font-variant-numeric:tabular-nums;color:#c3caff;font-weight:600">0.95×</b>
+        </label>
+        <button class="play-all" id="playAllBtn">▶ 播放全部</button>
+      </div>
+    </div>
+
+    <div id="lineList"></div>
+    <div class="tips" id="roleHint"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================ 对话数据 ============================ */
+const SCENES = [
+  {
+    id:"cafe", emoji:"☕", title:"咖啡馆点单", en:"Ordering at a Café", level:"A1–A2",
+    desc:"点单、加料、带走还是堂食、付款 —— 最高频的日常对话。",
+    spk:{A:{name:"Barista",role:"咖啡师"},B:{name:"You",role:"你"}},
+    lines:[
+      {s:"A", en:"Hi there! What can I get for you today?", zh:"你好！今天想喝点什么？"},
+      {s:"B", en:"Could I have a flat white, please?", zh:"请给我一杯馥芮白。"},
+      {s:"A", en:"Sure. Would you like it for here or to take away?", zh:"好的。堂食还是带走？"},
+      {s:"B", en:"To take away, please. And could I have a blueberry muffin too?", zh:"带走，谢谢。再要一个蓝莓玛芬。"},
+      {s:"A", en:"Of course. Anything else?", zh:"好的，还要别的吗？"},
+      {s:"B", en:"That's all, thanks. How much is it?", zh:"就这些，谢谢。多少钱？"},
+      {s:"A", en:"That comes to six pounds twenty, please.", zh:"一共六镑二十。"},
+      {s:"B", en:"Here you go. Could I have a receipt, please?", zh:"给你。可以给我一张收据吗？"},
+      {s:"A", en:"Here you are. Your drink will be ready in a minute.", zh:"给您。您的咖啡马上就好。"},
+      {s:"B", en:"Thanks a lot. Have a nice day!", zh:"多谢，祝你今天愉快！"}
+    ]
+  },
+  {
+    id:"restaurant", emoji:"🍽️", title:"餐厅用餐", en:"At a Restaurant", level:"A2–B1",
+    desc:"订位、问推荐、点菜、买单、分开付还是一起付。",
+    spk:{A:{name:"Waiter",role:"服务员"},B:{name:"You",role:"你"}},
+    lines:[
+      {s:"A", en:"Good evening. Do you have a reservation?", zh:"晚上好，请问有预订吗？"},
+      {s:"B", en:"Yes, a table for two under the name Chen.", zh:"有的，两位，订位名是 Chen。"},
+      {s:"A", en:"Perfect. Right this way, please. Here are your menus.", zh:"好的，这边请。这是菜单。"},
+      {s:"B", en:"Thank you. Could you recommend something light? I'm not very hungry.", zh:"谢谢。能推荐点清淡的吗？我不太饿。"},
+      {s:"A", en:"The grilled salmon is lovely, and the Caesar salad is very popular.", zh:"烤三文鱼很不错，凯撒沙拉也很受欢迎。"},
+      {s:"B", en:"I'll have the salmon, please. And a sparkling water.", zh:"那我要三文鱼，再来一瓶气泡水。"},
+      {s:"A", en:"How would you like the salmon cooked?", zh:"三文鱼您要几分熟？"},
+      {s:"B", en:"Medium, please. Oh, and could we get some more bread?", zh:"五分熟，谢谢。对了，能再给我们一些面包吗？"},
+      {s:"A", en:"Of course. I'll be right back with that.", zh:"当然，我马上给您送来。"},
+      {s:"B", en:"Excuse me, could we have the bill, please?", zh:"不好意思，可以买单了吗？"},
+      {s:"A", en:"Certainly. Would you like to pay together or separately?", zh:"好的。您要一起付还是分开付？"},
+      {s:"B", en:"Together, please. Can I pay by card?", zh:"一起付。可以刷卡吗？"}
+    ]
+  },
+  {
+    id:"airport", emoji:"✈️", title:"机场值机", en:"At the Airport", level:"A2",
+    desc:"值机、托运行李、要过道座位、登机口与登机时间。",
+    spk:{A:{name:"Agent",role:"地勤"},B:{name:"You",role:"你"}},
+    lines:[
+      {s:"A", en:"Good morning. May I see your passport and booking reference, please?", zh:"早上好，请出示您的护照和订票号。"},
+      {s:"B", en:"Here you are. I'm flying to Rome at eleven.", zh:"给你。我十一点飞罗马。"},
+      {s:"A", en:"Are you checking in any bags today?", zh:"今天有行李要托运吗？"},
+      {s:"B", en:"Just this suitcase, and I'll carry this backpack on.", zh:"就这个行李箱，这个背包我随身带。"},
+      {s:"A", en:"Please place it on the scale. … It's within the limit.", zh:"请放上去称一下。……没有超重。"},
+      {s:"B", en:"Great. Could I have an aisle seat if possible?", zh:"太好了。如果可以的话，能给我一个过道座位吗？"},
+      {s:"A", en:"Sure, seat 24C. Here's your boarding pass.", zh:"可以，24C。这是您的登机牌。"},
+      {s:"B", en:"What time does boarding start?", zh:"什么时候开始登机？"},
+      {s:"A", en:"Boarding begins at ten twenty at gate B7.", zh:"十点二十在 B7 登机口开始登机。"},
+      {s:"B", en:"Thank you. Is there a fast-track security lane?", zh:"谢谢。有快速安检通道吗？"},
+      {s:"A", en:"Yes, just follow the signs to the right. Have a good flight!", zh:"有的，往右跟着指示牌走就行。祝您旅途愉快！"}
+    ]
+  },
+  {
+    id:"hotel", emoji:"🏨", title:"酒店入住", en:"Hotel Check-in", level:"A2–B1",
+    desc:"确认预订、要求景观房、问退房时间与 Wi-Fi 密码。",
+    spk:{A:{name:"Receptionist",role:"前台"},B:{name:"You",role:"你"}},
+    lines:[
+      {s:"A", en:"Good afternoon, welcome to the Riverside Hotel. How can I help?", zh:"下午好，欢迎来到河畔酒店。有什么可以帮您？"},
+      {s:"B", en:"Hi, I have a reservation for two nights under the name Li.", zh:"你好，我用 Li 的名字订了两晚。"},
+      {s:"A", en:"Let me check… Yes, a double room with breakfast included.", zh:"我查一下……对，一间含早餐的大床房。"},
+      {s:"B", en:"That's right. Is it possible to have a room with a view?", zh:"对。有可能给我一间景观房吗？"},
+      {s:"A", en:"I can offer you a room on the sixth floor overlooking the river.", zh:"我可以给您一间六楼面向河的房间。"},
+      {s:"B", en:"That sounds perfect. What time is check-out?", zh:"太好了。几点退房？"},
+      {s:"A", en:"Check-out is at eleven, but we can store your luggage afterwards.", zh:"退房时间是十一点，不过之后我们可以帮您寄存行李。"},
+      {s:"B", en:"Great. Could you tell me the Wi-Fi password?", zh:"好的。可以告诉我 Wi-Fi 密码吗？"},
+      {s:"A", en:"It's printed on the back of your key card.", zh:"在房卡的背面。"},
+      {s:"B", en:"Thanks. And where can I get a taxi in the morning?", zh:"谢谢。早上在哪里能叫到出租车？"}
+    ]
+  },
+  {
+    id:"smalltalk", emoji:"🤝", title:"初次见面闲聊", en:"Small Talk", level:"A1–A2",
+    desc:"自我介绍、问职业、聊行程 —— 社交破冰必备。",
+    spk:{A:{name:"Jamie",role:"对方"},B:{name:"You",role:"你"}},
+    lines:[
+      {s:"A", en:"Hi, I'm Jamie. I don't think we've met before.", zh:"你好，我是 Jamie。我们好像没见过。"},
+      {s:"B", en:"Hi Jamie, I'm Wei. Nice to meet you.", zh:"你好 Jamie，我是 Wei。很高兴认识你。"},
+      {s:"A", en:"Nice to meet you too. Are you here for the conference?", zh:"我也很高兴认识你。你是来参加会议的吗？"},
+      {s:"B", en:"Yes, I'm giving a talk this afternoon. How about you?", zh:"是的，我今天下午要做个分享。你呢？"},
+      {s:"A", en:"Same here. So what do you do?", zh:"我也是。那你是做什么的？"},
+      {s:"B", en:"I work as a product designer at a tech company in Shanghai.", zh:"我在上海一家科技公司做产品设计。"},
+      {s:"A", en:"That sounds interesting. How long have you been in London?", zh:"听起来很有意思。你在伦敦待多久了？"},
+      {s:"B", en:"Only two days. It's my first time here, actually.", zh:"才两天。其实这是我第一次来。"},
+      {s:"A", en:"You'll love it. If you have time, the South Bank is worth a walk.", zh:"你会喜欢这里的。有时间的话，南岸很值得走走。"},
+      {s:"B", en:"Thanks for the tip! Maybe we can grab a coffee later.", zh:"谢谢建议！也许我们等下可以一起喝杯咖啡。"}
+    ]
+  },
+  {
+    id:"shopping", emoji:"🛍️", title:"购物与退换", en:"Shopping & Returns", level:"A2–B1",
+    desc:"找尺码、试衣间、换大一号、退货退款。",
+    spk:{A:{name:"Assistant",role:"店员"},B:{name:"You",role:"你"}},
+    lines:[
+      {s:"A", en:"Hi, are you looking for anything in particular?", zh:"你好，请问在找什么特别的款式吗？"},
+      {s:"B", en:"Yes, I'm looking for a waterproof jacket in a medium.", zh:"是的，我在找一件 M 号的防水外套。"},
+      {s:"A", en:"We have these in black and navy. Would you like to try one on?", zh:"这款有黑色和藏青色。要试穿一下吗？"},
+      {s:"B", en:"Yes, please. Where are the fitting rooms?", zh:"好的。试衣间在哪里？"},
+      {s:"A", en:"Just over there. How was it?", zh:"就在那边。穿着怎么样？"},
+      {s:"B", en:"It's a bit tight. Do you have a larger size?", zh:"有点紧。有大一号的吗？"},
+      {s:"A", en:"Here's a large. That looks like a better fit.", zh:"这件是大号。看起来合身多了。"},
+      {s:"B", en:"Much better. Actually, I bought a scarf here last week and I'd like to return it.", zh:"好多了。对了，我上周在这里买了一条围巾，想退掉。"},
+      {s:"A", en:"Do you have the receipt? We accept returns within fourteen days.", zh:"您有收据吗？我们十四天内可以退货。"},
+      {s:"B", en:"Yes, here it is. Could you refund it to my card?", zh:"有的，在这里。可以退回到我的卡上吗？"},
+      {s:"A", en:"No problem. It'll take three to five working days.", zh:"没问题。大概三到五个工作日到账。"}
+    ]
+  },
+  {
+    id:"interview", emoji:"💼", title:"求职面试", en:"Job Interview", level:"B1–B2",
+    desc:"自我介绍、为什么选这家、优势与挑战、反问面试官。",
+    spk:{A:{name:"Interviewer",role:"面试官"},B:{name:"You",role:"你"}},
+    lines:[
+      {s:"A", en:"Thanks for coming in today. Could you tell me a bit about yourself?", zh:"谢谢你今天过来。能简单介绍一下你自己吗？"},
+      {s:"B", en:"Of course. I'm a marketing specialist with four years of experience in retail branding.", zh:"当然。我是一名市场专员，有四年零售品牌方面的经验。"},
+      {s:"A", en:"What attracted you to this role?", zh:"这个职位哪里吸引你？"},
+      {s:"B", en:"I've followed your brand for years, and I'd love to work on international campaigns.", zh:"我关注你们的品牌很多年了，也很希望做国际项目。"},
+      {s:"A", en:"What would you say is your greatest strength?", zh:"你认为自己最大的优势是什么？"},
+      {s:"B", en:"I'm good at building relationships with clients and keeping projects on track.", zh:"我擅长和客户建立关系，也能把项目推进到位。"},
+      {s:"A", en:"And what's a challenge you've faced at work?", zh:"那你在工作中遇到过什么挑战？"},
+      {s:"B", en:"Last year I had to launch a campaign with half the usual budget. I renegotiated with our suppliers and we still hit every target.", zh:"去年我要用一半的预算做一次推广。我和供应商重新谈价，最后还是完成了所有目标。"},
+      {s:"A", en:"Interesting. Do you have any questions for us?", zh:"有意思。你有什么想问我们的吗？"},
+      {s:"B", en:"Yes — what would success look like in the first six months?", zh:"有——前六个月做到什么程度算成功？"},
+      {s:"A", en:"Great question. We'll be in touch by Friday.", zh:"问得好。我们周五之前会联系你。"}
+    ]
+  },
+  {
+    id:"doctor", emoji:"🏥", title:"看医生", en:"At the Doctor's", level:"B1",
+    desc:"描述症状、回答追问、了解用药方式与复诊建议。",
+    spk:{A:{name:"Doctor",role:"医生"},B:{name:"You",role:"你"}},
+    lines:[
+      {s:"A", en:"Come in, take a seat. What seems to be the problem?", zh:"请进，坐吧。哪里不舒服？"},
+      {s:"B", en:"I've had a sore throat and a headache for three days.", zh:"我喉咙痛、头痛，已经三天了。"},
+      {s:"A", en:"Any fever or cough?", zh:"有发烧或咳嗽吗？"},
+      {s:"B", en:"A slight fever last night, but no cough.", zh:"昨晚有点低烧，但没咳嗽。"},
+      {s:"A", en:"Let me have a look at your throat. … It's a little red.", zh:"我看看你的喉咙。……有点发红。"},
+      {s:"B", en:"Is it something serious?", zh:"严重吗？"},
+      {s:"A", en:"No, it looks like a common cold. I'll prescribe some lozenges.", zh:"不严重，看起来像普通感冒。我给你开点含片。"},
+      {s:"B", en:"How often should I take them?", zh:"一天吃几次？"},
+      {s:"A", en:"Three times a day after meals. Rest and drink plenty of water.", zh:"一天三次，饭后吃。多休息、多喝水。"},
+      {s:"B", en:"Thank you, doctor. Should I come back if it doesn't improve?", zh:"谢谢医生。如果没有好转要再来吗？"},
+      {s:"A", en:"Yes, if you're not better in a week, book another appointment.", zh:"要的，如果一周还没好，就再约一次。"}
+    ]
+  }
+];
+
+/* ============================ 本地存储 ============================ */
+const LS_PROGRESS = "speakeasy.progress.v1";
+const LS_PREFS    = "speakeasy.prefs.v1";
+
+const store = {
+  read(k, fb){ try{ return JSON.parse(localStorage.getItem(k)) ?? fb; }catch(e){ return fb; } },
+  write(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let progress = store.read(LS_PROGRESS, {});   // { "cafe:0": true }
+let prefs    = store.read(LS_PREFS, { mode:"study", role:"B", rate:0.95 });
+
+/* ============================ 工具函数 ============================ */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+
+function toast(msg, ms=2600){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove("show"), ms);
+}
+
+/* ---- 语音合成 ---- */
+let voices = [];
+function loadVoices(){
+  voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+}
+if(window.speechSynthesis){
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+function pickVoice(){
+  if(!voices.length) loadVoices();
+  const en = voices.filter(v => /^en/i.test(v.lang));
+  return en.find(v=>/en-GB/i.test(v.lang) && /female|Serena|Kate|Sonia|Google UK English Female/i.test(v.name))
+      || en.find(v=>/en-GB/i.test(v.lang))
+      || en.find(v=>/en-US/i.test(v.lang))
+      || en[0] || null;
+}
+function speak(text, {rate = prefs.rate, onend = null} = {}){
+  if(!window.speechSynthesis){
+    toast("这个浏览器不支持语音朗读，试试 Chrome / Safari");
+    return false;
+  }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-GB";
+  u.rate = Number(rate) || 0.95;
+  u.pitch = 1;
+  const v = pickVoice();
+  if(v) u.voice = v;
+  u.onend = () => { if(onend) onend(); };
+  u.onerror = () => { if(onend) onend(); };
+  window.speechSynthesis.speak(u);
+  return true;
+}
+function stopSpeak(){
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+/* ---- 相似度评分（词级编辑距离） ---- */
+function words(str){
+  return String(str).toLowerCase().replace(/[^a-z0-9'\s]/g," ").split(/\s+/).filter(Boolean);
+}
+function similarity(target, said){
+  const a = words(target), b = words(said);
+  if(!a.length || !b.length) return 0;
+  const dp = Array.from({length:a.length+1}, ()=>new Array(b.length+1).fill(0));
+  for(let i=0;i<=a.length;i++) dp[i][0]=i;
+  for(let j=0;j<=b.length;j++) dp[0][j]=j;
+  for(let i=1;i<=a.length;i++){
+    for(let j=1;j<=b.length;j++){
+      dp[i][j] = Math.min(
+        dp[i-1][j]+1, dp[i][j-1]+1,
+        dp[i-1][j-1] + (a[i-1]===b[j-1] ? 0 : 1)
+      );
+    }
+  }
+  const dist = dp[a.length][b.length];
+  return Math.max(0, Math.round((1 - dist/Math.max(a.length,b.length)) * 100));
+}
+
+/* ---- 语音识别 ---- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micSupported = !!SR;
+let recognizer = null;
+
+function listenOnce(onResult, onEnd){
+  if(!micSupported){
+    toast("当前环境不支持语音识别（预览窗口无麦克风权限）。把 index.html 下载后用 Chrome / Safari 打开即可跟读评分。", 5200);
+    if(onEnd) onEnd();
+    return null;
+  }
+  try{
+    if(recognizer){ try{ recognizer.abort(); }catch(e){} }
+    const r = new SR();
+    r.lang = "en-GB";
+    r.interimResults = false;
+    r.maxAlternatives = 3;
+    r.continuous = false;
+    r.onresult = (ev) => {
+      const alts = Array.from(ev.results[0]).map(x=>x.transcript);
+      onResult(alts);
+    };
+    r.onerror = (ev) => {
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        toast("麦克风权限被拒绝，请允许后重试（内嵌预览里通常不可用，下载后可正常使用）", 5000);
+      } else if(ev.error === "no-speech"){
+        toast("没听到声音，靠近麦克风再说一次～");
+      } else if(ev.error !== "aborted"){
+        toast("识别失败：" + ev.error);
+      }
+      if(onEnd) onEnd();
+    };
+    r.onend = () => { if(onEnd) onEnd(); };
+    recognizer = r;
+    r.start();
+    return r;
+  }catch(e){
+    toast("无法启动麦克风：" + e.message);
+    if(onEnd) onEnd();
+    return null;
+  }
+}
+
+/* ============================ 视图：首页 ============================ */
+function sceneKey(scene){ return scene.id; }
+function sceneLearned(scene){
+  return scene.lines.reduce((n,_,i)=> n + (progress[scene.id+":"+i] ? 1 : 0), 0);
+}
+function totalLearned(){ return Object.values(progress).filter(Boolean).length; }
+function totalLines(){ return SCENES.reduce((n,s)=> n + s.lines.length, 0); }
+
+function renderHome(){
+  const grid = $("#sceneGrid");
+  grid.innerHTML = SCENES.map(scene=>{
+    const done = sceneLearned(scene), total = scene.lines.length;
+    const pct = Math.round(done/total*100);
+    return `
+      <button class="scene ${done===total?'done':''}" data-scene="${scene.id}">
+        <div class="emoji">${scene.emoji}</div>
+        <h3>${scene.title}</h3>
+        <div class="en">${scene.en}</div>
+        <div class="desc">${scene.desc}</div>
+        <div class="meta">
+          <span class="pill">${scene.level}</span>
+          <span class="mini"><i style="width:${pct}%"></i></span>
+          <span class="cnt">${done}/${total}</span>
+        </div>
+      </button>`;
+  }).join("");
+  $$(".scene", grid).forEach(btn=>{
+    btn.addEventListener("click", ()=> openScene(btn.dataset.scene));
+  });
+
+  const tl = totalLines(), ln = totalLearned();
+  $("#learnedNum").textContent = ln;
+  $("#totalNum").textContent = tl;
+  $("#totalBar").style.width = (tl ? Math.round(ln/tl*100) : 0) + "%";
+}
+
+/* ============================ 视图：场景 ============================ */
+let current = null;         // 当前场景
+let mode = prefs.mode;      // study | role
+let myRole = prefs.role;    // "B" = 我演 B（即数据里的 B 说话人）
+let playing = false;
+let playTimer = null;
+
+function openScene(id){
+  current = SCENES.find(s=>s.id===id);
+  if(!current) return;
+  $("#homeView").classList.add("hidden");
+  $("#sceneView").classList.remove("hidden");
+  $("#sceneTitle").textContent = current.emoji + " " + current.title;
+  $("#sceneSub").textContent = current.en + " · " + current.level;
+  $("#rateRange").value = prefs.rate;
+  syncRateLabel();
+  syncSegs();
+  renderLines();
+  window.scrollTo({top:0, behavior:"smooth"});
+  try{ history.replaceState({scene:id}, "", "#" + id); }catch(e){}
+}
+
+function closeScene(){
+  stopSpeak(); stopPlayAll();
+  current = null;
+  $("#sceneView").classList.add("hidden");
+  $("#homeView").classList.remove("hidden");
+  renderHome();
+  try{ history.replaceState({}, "", "#"); }catch(e){}
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function syncSegs(){
+  $$("#modeSeg button").forEach(b=> b.classList.toggle("on", b.dataset.mode === mode));
+  $$("#roleSeg button").forEach(b=>{
+    b.classList.toggle("on", b.dataset.role === myRole);
+    if(current){
+      const sp = current.spk[b.dataset.role];
+      b.textContent = sp.name === "You" ? "我演自己（你）" : ("我演 " + sp.name + "（" + sp.role + "）");
+    }
+  });
+  $("#roleSeg").classList.toggle("hidden", mode !== "role");
+  $("#revealAllBtn").classList.toggle("hidden", mode !== "role");
+  $("#roleHint").innerHTML = mode === "role"
+    ? `你在演 <b>${current ? current.spk[myRole].name : ""}</b>（${current ? current.spk[myRole].role : ""}）。你的台词已隐藏 —— 看中文提示开口说，说不上来时点「显示答案」，再点 🎤 做跟读评分。`
+    : `学习模式：点句子即可朗读。听懂后点「✓ 已掌握」记录进度。`;
+}
+
+function speakerInfo(s){
+  const meta = current.spk[s];
+  return { name: meta.name, role: meta.role, letter: s };
+}
+
+function renderLines(){
+  const list = $("#lineList");
+  if(!current) return;
+  list.innerHTML = current.lines.map((ln, i)=>{
+    const sp = speakerInfo(ln.s);
+    const isMe = (mode === "role" && ln.s === myRole);
+    const learned = !!progress[current.id+":"+i];
+    const hidden = isMe;
+    return `
+      <div class="line ${isMe?'me':''}" data-i="${i}">
+        <div class="who">
+          <span class="avatar">${isMe ? "🙋" : "💬"}</span>
+          <span class="name">${isMe ? "你（" + sp.name + "）" : sp.name + " · " + sp.role}</span>
+        </div>
+        ${hidden
+          ? `<div class="en js-hidden mask">••••••••••••</div>
+             <div class="zh">💡 ${ln.zh}</div>`
+          : `<div class="en js-en">${escapeHtml(ln.en)}</div>
+             <div class="zh">${escapeHtml(ln.zh)}</div>`}
+        <div class="acts">
+          ${hidden
+            ? `<button class="icon-btn js-reveal">👁 显示答案</button>
+               <button class="icon-btn mic js-mic">🎤 我来说</button>`
+            : `<button class="icon-btn js-say">🔊 朗读</button>
+               <button class="icon-btn js-slow">🐢 慢速</button>
+               ${isMe ? `<button class="icon-btn mic js-mic">🎤 跟读评分</button>` : ``}
+               <button class="icon-btn js-learn ${learned?'good':''}">${learned?'✓ 已掌握':'标记掌握'}</button>`}
+        </div>
+        <div class="js-result"></div>
+      </div>`;
+  }).join("");
+
+  bindLineEvents();
+}
+
+function bindLineEvents(){
+  $$(".line", $("#lineList")).forEach(el=>{
+    const i = Number(el.dataset.i);
+    const ln = current.lines[i];
+    const enEl = $(".js-en", el);
+
+    if(enEl){
+      enEl.addEventListener("click", ()=> { stopPlayAll(); speak(ln.en); });
+    }
+    const say = $(".js-say", el);
+    if(say) say.addEventListener("click", ()=> { stopPlayAll(); speak(ln.en); });
+
+    const slow = $(".js-slow", el);
+    if(slow) slow.addEventListener("click", ()=> speak(ln.en, {rate: Math.max(0.55, prefs.rate - 0.3)}));
+
+    const learn = $(".js-learn", el);
+    if(learn) learn.addEventListener("click", ()=>{
+      const key = current.id + ":" + i;
+      progress[key] = !progress[key];
+      store.write(LS_PROGRESS, progress);
+      learn.classList.toggle("good", progress[key]);
+      learn.textContent = progress[key] ? "✓ 已掌握" : "标记掌握";
+    });
+
+    const reveal = $(".js-reveal", el);
+    if(reveal) reveal.addEventListener("click", ()=>{
+      const hidden = $(".js-hidden", el);
+      if(hidden){
+        hidden.classList.remove("js-hidden","mask");
+        hidden.innerHTML = escapeHtml(ln.en);
+        hidden.classList.add("js-en");
+        hidden.addEventListener("click", ()=> speak(ln.en));
+      }
+      reveal.remove();
+      speak(ln.en);
+    });
+
+    const mic = $(".js-mic", el);
+    if(mic) mic.addEventListener("click", ()=> recordFor(el, ln, mic));
+  });
+}
+
+function recordFor(el, ln, micBtn){
+  stopPlayAll();
+  const box = $(".js-result", el);
+  const original = micBtn.innerHTML;
+  micBtn.classList.add("rec");
+  micBtn.innerHTML = "● 正在听…";
+  box.innerHTML = `<div class="result">🎧 请朗读：<i>${escapeHtml(ln.en)}</i></div>`;
+
+  listenOnce(alternatives=>{
+    let best = {score:-1, text:""};
+    alternatives.forEach(t=>{
+      const s = similarity(ln.en, t);
+      if(s > best.score) best = {score:s, text:t};
+    });
+    const cls = best.score >= 90 ? "s90" : best.score >= 70 ? "s70" : "s0";
+    const tip = best.score >= 90 ? "非常棒，几乎和原句一致！"
+              : best.score >= 70 ? "不错！注意个别单词的连读和重音。"
+              : "再试一次吧，可以先点「🐢 慢速」听清楚每个词。";
+    box.innerHTML = `
+      <div class="result">
+        <div>跟读评分 <span class="score ${cls}">${best.score} 分</span> · ${tip}</div>
+        <div class="said">我听到的是：「${escapeHtml(best.text) || "—"}」</div>
+        <div class="said">原句：${escapeHtml(ln.en)}</div>
+      </div>`;
+    if(best.score >= 80){
+      const key = current.id + ":" + (current.lines.indexOf(ln));
+      progress[key] = true; store.write(LS_PROGRESS, progress);
+      const learn = $(".js-learn", el);
+      if(learn){ learn.classList.add("good"); learn.textContent = "✓ 已掌握"; }
+    }
+  }, ()=>{
+    micBtn.classList.remove("rec");
+    micBtn.innerHTML = original;
+  });
+}
+
+/* ---- 播放全部 ---- */
+function stopPlayAll(){
+  playing = false;
+  clearTimeout(playTimer);
+  stopSpeak();
+  $$(".line").forEach(l=>l.classList.remove("active"));
+  const btn = $("#playAllBtn");
+  if(btn) btn.textContent = "▶ 播放全部";
+}
+
+function playAll(){
+  if(playing){ stopPlayAll(); return; }
+  if(!current) return;
+  playing = true;
+  $("#playAllBtn").textContent = "■ 停止播放";
+
+  let i = 0;
+  const step = () => {
+    if(!playing) return;
+    if(i >= current.lines.length){ stopPlayAll(); return; }
+    const el = $(`.line[data-i="${i}"]`);
+    $$(".line").forEach(l=>l.classList.remove("active"));
+    if(el){
+      el.classList.add("active");
+      el.scrollIntoView({behavior:"smooth", block:"center"});
+    }
+    const text = current.lines[i].en;
+    i++;
+    if(!speak(text, {onend: ()=> { if(playing) playTimer = setTimeout(step, 320); }})){
+      playing = false;
+    }
+  };
+  step();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ============================ 事件绑定 ============================ */
+$("#backBtn").addEventListener("click", closeScene);
+
+$("#modeSeg").addEventListener("click", (e)=>{
+  const b = e.target.closest("button"); if(!b) return;
+  mode = b.dataset.mode; prefs.mode = mode; store.write(LS_PREFS, prefs);
+  stopPlayAll(); syncSegs(); renderLines();
+});
+
+$("#roleSeg").addEventListener("click", (e)=>{
+  const b = e.target.closest("button"); if(!b) return;
+  myRole = b.dataset.role; prefs.role = myRole; store.write(LS_PREFS, prefs);
+  stopPlayAll(); syncSegs(); renderLines();
+});
+
+function syncRateLabel(){
+  const el = $("#rateVal");
+  if(el) el.textContent = Number(prefs.rate).toFixed(2).replace(/0$/,"") + "×";
+}
+$("#rateRange").addEventListener("input", (e)=>{
+  prefs.rate = Number(e.target.value); store.write(LS_PREFS, prefs);
+  syncRateLabel();
+});
+
+$("#playAllBtn").addEventListener("click", playAll);
+
+$("#revealAllBtn").addEventListener("click", ()=>{
+  const btns = $$(".js-reveal");
+  if(!btns.length){ toast("现在是学习模式，所有台词都已经显示啦"); return; }
+  btns.forEach((b, i)=> setTimeout(()=> b.click(), i*60));
+  toast("答案已显示，可以对着念一遍");
+});
+
+$("#resetBtn").addEventListener("click", ()=>{
+  if(confirm("清空所有「已掌握」记录？")){
+    progress = {}; store.write(LS_PROGRESS, progress);
+    renderHome();
+    if(current){ syncSegs(); renderLines(); }
+    toast("学习记录已清空");
+  }
+});
+
+document.addEventListener("keydown", (e)=>{
+  if(e.key === "Escape"){
+    if(current) closeScene();
+  }
+});
+
+$("#backCallBtn").addEventListener("click", ()=>{ location.href = "index.html"; });
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load", ()=> navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+/* 初始化 */
+renderHome();
+if(location.hash && location.hash.length > 1){
+  const id = location.hash.slice(1);
+  if(SCENES.some(s=>s.id===id)) openScene(id);
+}
+</script>
+</body>
+</html>
